@@ -56,6 +56,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let marker = null;
 
+        // City's own map layers (parking etc.); also centers the map on the
+        // tenant's city unless a location has already been picked
+        if (container.dataset.tenantSlug) {
+            CityMapLayers.addTo(map, container.dataset.tenantSlug)
+                .then(config => {
+                    if (!marker && config.center) map.setView(config.center, 13);
+                })
+                .catch(err => console.warn(err));
+        }
+
         function setMarker(lat, lon) {
             if (marker) {
                 marker.setLatLng([lat, lon]);

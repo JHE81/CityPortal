@@ -67,3 +67,32 @@ summary {
     from { transform: rotate(0deg); }
     to { transform: rotate(360deg); }
 }
+
+/* City map page */
+#city-map {
+    height: 70vh;
+    min-height: 420px;
+    z-index: 0;
+}
+
+.filter-swatch {
+    display: inline-block;
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 50%;
+    margin-right: 0.4rem;
+}
+
+.leaflet-tooltip.district-label {
+    background: none;
+    border: 0;
+    box-shadow: none;
+    color: #343a40;
+    font-weight: 600;
+    text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff;
+}
+
+/* Names only when there is room for them */
+#city-map.districts-small .district-label {
+    display: none;
+}

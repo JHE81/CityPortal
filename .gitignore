@@ -9,6 +9,12 @@
 *.user
 *.userosscache
 *.sln.docstates
+
+# User Secrets (local configuration, connection strings, API keys)
+# Located in %APPDATA%\Microsoft\UserSecrets\{projectId}\
+UserSecrets/
+secrets.json
+
 appsettings.json
 appsettings.development.json
 terraform.tfvars.example

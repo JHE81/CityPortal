@@ -43,7 +43,25 @@ builder.Services.AddScoped<FormValidationService>();
 // ─── HttpClient for NLS geocoding proxy ──────────────────────────────────────
 builder.Services.AddHttpClient("NlsGeocoding");
 
+// ─── City map layers (WFS → GeoJSON, cached in memory) ───────────────────────
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<CityMapLayerService>();
+builder.Services.AddHttpClient(CityMapLayerService.HttpClientName, client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(30);
+    client.MaxResponseContentBufferSize = 20 * 1024 * 1024;
+});
+
+// Map layers are large but compress well; public open data only, so safe over HTTPS
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.MimeTypes = ["application/geo+json"];
+});
+
 var app = builder.Build();
+
+app.UseResponseCompression();
 
 app.UseStaticFiles();
 app.UseRouting();

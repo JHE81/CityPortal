@@ -396,6 +396,7 @@
     @section Scripts {
         <script src="/lib/leaflet/leaflet.js"></script>
         <script src="/lib/leaflet/leaflet.fullscreen.min.js"></script>
+        <script src="/js/city-map-layers.js"></script>
         <script>
             document.addEventListener('DOMContentLoaded', () => {
                 const el = document.getElementById('admin-map');
@@ -422,6 +423,10 @@
                     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
                     maxZoom: 19
                 }).addTo(map);
+
+                // City's own map layers (parking etc.)
+                CityMapLayers.addTo(map, '@tenantSlug', { info: 'popup' })
+                    .catch(err => console.warn(err));
 
                 const marker = L.marker([lat, lon]).addTo(map);
                 if (address) {

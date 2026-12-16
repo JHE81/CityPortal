@@ -1,0 +1,54 @@
+@{
+    ViewData["Title"] = "Kartta";
+}
+
+<h1 class="h3 mb-1">Leikki- ja liikuntapaikat</h1>
+<p class="text-muted">@ViewBag.TenantName — kaupungin ylläpitämät paikat ja pysäköinti niiden lähellä</p>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <label for="district" class="form-label fw-semibold">Kaupunginosa</label>
+                <select id="district" class="form-select mb-3" disabled>
+                    <option value="">Koko kaupunki</option>
+                </select>
+
+                <fieldset class="mb-3">
+                    <legend>Näytä kartalla</legend>
+                    <div id="place-filters"></div>
+                </fieldset>
+
+                <label for="radius" class="form-label fw-semibold">Pysäköinti enintään</label>
+                <select id="radius" class="form-select">
+                    <option value="100">100 m päässä</option>
+                    <option value="300" selected>300 m päässä</option>
+                    <option value="500">500 m päässä</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="map-message" class="alert alert-warning mt-3 mb-0" role="alert" hidden></div>
+
+        <div id="place-details" class="card border-0 shadow-sm mt-3" aria-live="polite">
+            <div class="card-body text-muted small">
+                Valitse kartalta paikka, niin näet sen tiedot ja lähimmät pysäköintipaikat.
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div id="city-map" class="rounded shadow-sm" data-tenant-slug="@ViewBag.TenantSlug"></div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="/lib/leaflet/leaflet.css" />
+    <link rel="stylesheet" href="/lib/leaflet/leaflet.fullscreen.css" />
+}
+
+@section Scripts {
+    <script src="/lib/leaflet/leaflet.js"></script>
+    <script src="/lib/leaflet/leaflet.fullscreen.min.js"></script>
+    <script src="/js/city-map.js"></script>
+}
