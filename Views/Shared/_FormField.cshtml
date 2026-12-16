@@ -124,6 +124,7 @@
                          class="location-map rounded"
                          style="height: 350px; z-index: 0;"
                          data-target-address-field="@targetAddressField"
+                         data-tenant-slug="@Context.Request.RouteValues["tenantSlug"]"
                          data-municipality="@(ViewBag.TenantName ?? "")">
                     </div>
                     <div id="map-status-@field.FieldKey" class="mt-2 small text-muted">
