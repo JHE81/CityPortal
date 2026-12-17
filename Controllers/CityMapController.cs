@@ -19,6 +19,8 @@ public class CityMapController : Controller
 
         ViewBag.TenantSlug = tenant.TenantSlug;
         ViewBag.TenantName = tenant.TenantName;
+        ViewBag.HasPlaygrounds = CityMapLayerCatalog.Get(tenant.TenantSlug)?.Layers
+            .Any(l => l.Key == CityMapLayerCatalog.PlaygroundsKey) ?? false;
         return View();
     }
 }

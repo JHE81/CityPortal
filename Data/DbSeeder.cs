@@ -5,16 +5,54 @@ namespace CityPortal.Data;
 
 /// <summary>
 /// Seeds the SQL database with demo tenants, form definitions, fields, and submissions.
-/// Runs once at startup when the database is empty.
+/// Runs at startup; each part is added only if it is missing, so it is safe to run every time.
 /// </summary>
 public static class DbSeeder
 {
     public static async Task SeedAsync(AppDbContext db)
     {
-        // Only seed if no tenants exist yet
-        if (await db.Tenants.AnyAsync())
-            return;
+        if (!await db.Tenants.AnyAsync())
+            await SeedVantaaAndEspooAsync(db);
 
+        // Added later: also reaches databases that already have the first two cities
+        if (!await db.Tenants.AnyAsync(t => t.Slug == "lahti"))
+            await SeedLahtiAsync(db);
+    }
+
+    private static async Task SeedLahtiAsync(AppDbContext db)
+    {
+        var lahtiId   = Guid.Parse("cccccccc-0000-0000-0000-000000000003");
+        var potholeId = Guid.NewGuid();
+        var noiseId   = Guid.NewGuid();
+
+        db.Tenants.Add(new Tenant { Id = lahtiId, Name = "Lahden kaupunki", Slug = "lahti" });
+
+        db.FormDefinitions.AddRange(
+            new FormDefinition
+            {
+                Id = potholeId, TenantId = lahtiId,
+                Slug = "tievaurio-lomake",
+                Title = "Ilmoita tievauriosta",
+                Description = "Käytä tätä lomaketta ilmoittaaksesi tievauriosta Lahdessa.",
+                AllowAnonymous = true, RequireSuomiFi = false,
+                Fields = PotholeFields(potholeId)
+            },
+            new FormDefinition
+            {
+                Id = noiseId, TenantId = lahtiId,
+                Slug = "meluhaitta-lomake",
+                Title = "Meluilmoitus",
+                Description = "Tee ilmoitus meluhaitasta. Edellyttää tunnistautumista.",
+                AllowAnonymous = false, RequireSuomiFi = true,
+                Fields = NoiseComplaintFields(noiseId, includeRepeatOffenceField: false)
+            }
+        );
+
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task SeedVantaaAndEspooAsync(AppDbContext db)
+    {
         var vantaaId = Guid.Parse("aaaaaaaa-0000-0000-0000-000000000001");
         var espooId  = Guid.Parse("bbbbbbbb-0000-0000-0000-000000000002");
 

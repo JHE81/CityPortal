@@ -13,7 +13,7 @@ public enum CityMapLayerType
     Wms,
     /// <summary>WFS 2.0 that can return GeoJSON (e.g. GeoServer — Vantaa).</summary>
     WfsGeoJson,
-    /// <summary>WFS 1.0 that returns GML2 only (e.g. Trimble Locus "teklaogcweb" — Espoo).</summary>
+    /// <summary>WFS 1.0 that returns GML2 only (e.g. Trimble Locus "teklaogcweb" — Espoo, Lahti).</summary>
     WfsGml2,
     /// <summary>Helsinki region Service Map REST API; ServiceUrl is the unit query, LayerName the service id.</summary>
     ServiceMap
@@ -45,7 +45,9 @@ public record CityMapLayer(
     CityMapLayerRole Role = CityMapLayerRole.Overlay,
     string? NameField = null,    // attribute holding the feature's name
     string? SpacesField = null,  // Parking: attribute holding the number of spaces
-    string? CqlFilter = null);   // WfsGeoJson (GeoServer): server-side attribute filter
+    string? CqlFilter = null,    // WfsGeoJson (GeoServer): server-side attribute filter
+    IReadOnlyList<string>? DetailFields = null,                // Parking: attributes shown in the nearby list
+    IReadOnlyDictionary<string, string>? ValueLabels = null);  // raw attribute value → Finnish text
 
 public record CityMapConfig(double[] Center, IReadOnlyList<CityMapLayer> Layers);
 
@@ -59,6 +61,8 @@ public static class CityMapLayerCatalog
     private const string EspooOgc = "https://kartat.espoo.fi/teklaogcweb";
     private const string Vantaa = "&copy; Vantaan kaupunki";
     private const string Espoo = "&copy; Espoon kaupunki";
+    private const string LahtiWfs = "https://lahti.asiointi.fi/teklaogcweb/wfs.ashx";
+    private const string Lahti = "&copy; Lahden kaupunki";
 
     private static readonly Dictionary<string, string> VantaaParkingFields = new()
     {
@@ -76,13 +80,15 @@ public static class CityMapLayerCatalog
                 InfoFields: new Dictionary<string, string> { ["maksuvyohyke"] = "Vyöhyke", ["hinta"] = "Hinta" }),
             new("pysakointialueet", "Pysäköintialueet", CityMapLayerType.WfsGeoJson,
                 VantaaWfs, "gis:pysakointialueet", Vantaa, "#0d6efd", InfoFields: VantaaParkingFields,
-                Role: CityMapLayerRole.Parking, NameField: "katu", SpacesField: "paikkamaara"),
+                Role: CityMapLayerRole.Parking, NameField: "katu", SpacesField: "paikkamaara",
+                DetailFields: ["tyyppi", "aikarajoitus"]),
             new("kadunvarsi", "Kadunvarsipysäköinti", CityMapLayerType.WfsGeoJson,
                 VantaaWfs, "gis:kadunvarsipysakointi", Vantaa, "#198754", MinZoom: 14, InfoFields: VantaaParkingFields),
             new("kaupunginosat", "Kaupunginosat", CityMapLayerType.WfsGeoJson,
                 VantaaWfs, "indeksit:kaupunginosat", Vantaa, "#495057",
                 Role: CityMapLayerRole.District, NameField: "kosanimi"),
-            .. Places("vantaa", 92)
+            Playgrounds("vantaa"),
+            .. SportsPlaces(92)
         ]),
         ["espoo"] = new([60.2055, 24.6559], // Espoon keskus
         [
@@ -98,16 +104,55 @@ public static class CityMapLayerCatalog
             new("kaupunginosat", "Kaupunginosat", CityMapLayerType.WfsGml2,
                 $"{EspooOgc}/wfs.ashx", "GIS:Kaupunginosat", Espoo, "#495057",
                 Role: CityMapLayerRole.District, NameField: "KAUPUNGINOSANNIMI_FI"),
-            .. Places("espoo", 49)
+            Playgrounds("espoo"),
+            .. SportsPlaces(49)
+        ]),
+        // Lahti's own sports layers (GIS:LP...) require credentials, so LIPAS is used.
+        // No playgrounds: the Service Map only covers the Helsinki region.
+        ["lahti"] = new([60.9827, 25.6612], // Kauppatori
+        [
+            new("pysakointialueet", "Pysäköintialueet", CityMapLayerType.WfsGml2,
+                LahtiWfs, "GIS:Pysakointialueet", Lahti, "#0d6efd",
+                InfoFields: new Dictionary<string, string>
+                {
+                    ["Lajiselitys"] = "Tyyppi", ["PysakointiKesto"] = "Enimmäisaika",
+                    ["PysakointiVyohyke"] = "Vyöhyke", ["PysakointiVoimassaoloArk"] = "Voimassa arkisin",
+                    ["PysakointiVoimassaoloLa"] = "Voimassa lauantaisin",
+                    ["PysakointiVoimassaoloSu"] = "Voimassa sunnuntaisin",
+                    ["PysakointiPaikkamaara"] = "Paikkoja"
+                },
+                Role: CityMapLayerRole.Parking, SpacesField: "PysakointiPaikkamaara",
+                DetailFields: ["Lajiselitys", "PysakointiKesto"],
+                ValueLabels: new Dictionary<string, string>
+                {
+                    ["PysakointialueMaksullinen"] = "Maksullinen", ["PysakointialueKiekko"] = "Kiekkopysäköinti",
+                    ["PysakointialueVapaa"] = "Vapaa"
+                }),
+            new("kaupunginosat", "Kaupunginosat", CityMapLayerType.WfsGml2,
+                LahtiWfs, "GIS:Kaupunginosat", Lahti, "#495057",
+                Role: CityMapLayerRole.District, NameField: "Nimi"),
+            .. SportsPlaces(398)
         ])
     };
 
+    public const string PlaygroundsKey = "leikkipaikat";
+
     /// <summary>
-    /// Places run by the city itself, from sources shared by all cities:
-    /// playgrounds from the Helsinki region Service Map (only municipal services are kept)
-    /// and sports places from LIPAS (only those maintained by the municipality).
+    /// City-run playgrounds from the Service Map. Helsinki region cities only
+    /// (Helsinki, Espoo, Vantaa, Kauniainen).
     /// </summary>
-    private static IEnumerable<CityMapLayer> Places(string municipality, int municipalityCode)
+    private static CityMapLayer Playgrounds(string municipality) =>
+        new(PlaygroundsKey, "Leikkipaikat", CityMapLayerType.ServiceMap,
+            $"https://api.hel.fi/servicemap/v2/unit/?municipality={municipality}", "389",
+            "Pääkaupunkiseudun Palvelukartta, CC BY 4.0", "#d9480f",
+            InfoFields: new Dictionary<string, string> { ["osoite"] = "Osoite" },
+            Role: CityMapLayerRole.Place, NameField: "nimi");
+
+    /// <summary>
+    /// Sports places maintained by the municipality, from the national LIPAS register:
+    /// works for any Finnish city with its municipality code.
+    /// </summary>
+    private static IEnumerable<CityMapLayer> SportsPlaces(int municipalityCode)
     {
         const string lipas = "https://lipas.fi/geoserver/lipas/ows";
         const string lipasAttribution = "LIPAS / Jyväskylän yliopisto, CC BY 4.0";
@@ -116,12 +161,6 @@ public static class CityMapLayerCatalog
         {
             ["tyyppi_nimi_fi"] = "Tyyppi", ["katuosoite"] = "Osoite", ["yllapitaja"] = "Ylläpitäjä"
         };
-
-        yield return new("leikkipaikat", "Leikkipaikat", CityMapLayerType.ServiceMap,
-            $"https://api.hel.fi/servicemap/v2/unit/?municipality={municipality}", "389",
-            "Pääkaupunkiseudun Palvelukartta, CC BY 4.0", "#d9480f",
-            InfoFields: new Dictionary<string, string> { ["osoite"] = "Osoite" },
-            Role: CityMapLayerRole.Place, NameField: "nimi");
 
         // LIPAS type codes: 1xxx outdoor fields and sports parks, 2xxx indoor, 311x-313x swimming halls and pools
         yield return new("ulkokentat", "Ulkokentät ja liikuntapuistot", CityMapLayerType.WfsGeoJson,
