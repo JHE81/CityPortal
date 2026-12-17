@@ -119,7 +119,7 @@ public static class CityMapLayerCatalog
 
         yield return new("leikkipaikat", "Leikkipaikat", CityMapLayerType.ServiceMap,
             $"https://api.hel.fi/servicemap/v2/unit/?municipality={municipality}", "389",
-            "Pääkaupunkiseudun Palvelukartta, CC BY 4.0", "#e8590c",
+            "Pääkaupunkiseudun Palvelukartta, CC BY 4.0", "#d9480f",
             InfoFields: new Dictionary<string, string> { ["osoite"] = "Osoite" },
             Role: CityMapLayerRole.Place, NameField: "nimi");
 

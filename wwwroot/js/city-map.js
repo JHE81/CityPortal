@@ -3,7 +3,8 @@
  *
  * - draws the city's districts as bounded areas; choosing one (on the map or in
  *   the list) zooms to it and shows only the places inside it
- * - shows city-run playgrounds and sports places, one checkbox per type
+ * - shows city-run playgrounds and sports places, one checkbox per type; places
+ *   close to each other are grouped into a bubble with their number
  * - when a place is chosen, lists and draws the parking within the chosen radius
  */
 document.addEventListener('DOMContentLoaded', async () => {
@@ -13,6 +14,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const filtersEl = document.getElementById('place-filters');
     const detailsEl = document.getElementById('place-details');
     const messageEl = document.getElementById('map-message');
+
+    // Grouping of nearby places: larger radius = fewer, bigger groups
+    const CLUSTER_RADIUS_PX = 70;
+    const NO_CLUSTERS_FROM_ZOOM = 16;   // from this zoom on every place is shown by itself
 
     const map = L.map(el, {
         fullscreenControl: {
@@ -160,7 +165,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const layer = {
             def, places: [], checkbox, countEl,
-            group: L.layerGroup([], { attribution: def.attribution }).addTo(map)
+            group: createClusterGroup(def, placeLayers.length).addTo(map)
         };
         placeLayers.push(layer);
         checkbox.addEventListener('change', () => {
@@ -168,6 +173,34 @@ document.addEventListener('DOMContentLoaded', async () => {
             drawPlaces(layer);
         });
         return layer;
+    }
+
+    /** Each type has its own group, so a number always counts places of one type. */
+    function createClusterGroup(def, index) {
+        // Groups of different types often land on the same spot: shift them apart
+        const [dx, dy] = [[0, -17], [-18, 12], [18, 12]][index % 3];
+
+        return L.markerClusterGroup({
+            attribution: def.attribution,
+            clusterPane: 'places',
+            maxClusterRadius: CLUSTER_RADIUS_PX,
+            disableClusteringAtZoom: NO_CLUSTERS_FROM_ZOOM,
+            spiderfyOnMaxZoom: false,
+            showCoverageOnHover: false,
+            iconCreateFunction: cluster => {
+                const count = cluster.getChildCount();
+                const size = count < 10 ? 30 : count < 100 ? 36 : 44;
+                const bubble = document.createElement('div');
+                bubble.className = 'place-cluster';
+                bubble.style.backgroundColor = def.color;
+                bubble.title = `${def.name}: ${count} kohdetta. Lähennä klikkaamalla.`;
+                bubble.textContent = count;
+                return L.divIcon({
+                    html: bubble, className: '', iconSize: [size, size],
+                    iconAnchor: [size / 2 - dx, size / 2 - dy]
+                });
+            }
+        });
     }
 
     function setUpPlaces(layer, geoJson) {
@@ -198,7 +231,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const inside = layer.places.filter(inSelectedDistrict);
         layer.countEl.textContent = layer.failed ? '–' : layer.loaded ? inside.length : '…';
         layer.group.clearLayers();
-        if (layer.checkbox.checked) inside.forEach(p => layer.group.addLayer(p.marker));
+        if (layer.checkbox.checked) layer.group.addLayers(inside.map(p => p.marker));
     }
 
     function visiblePlaces() {

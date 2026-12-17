@@ -92,6 +92,27 @@ summary {
     text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff;
 }
 
+/* Group of places of one type; colour and size are set in city-map.js */
+.place-cluster {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+/* Overlapping groups: the one under the pointer comes to the front */
+#city-map .leaflet-places-pane .leaflet-marker-icon:hover,
+#city-map .leaflet-places-pane .leaflet-marker-icon:focus {
+    z-index: 10000 !important;
+}
+
 /* Names only when there is room for them */
 #city-map.districts-small .district-label {
     display: none;
