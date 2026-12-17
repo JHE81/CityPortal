@@ -113,6 +113,11 @@ summary {
     z-index: 10000 !important;
 }
 
+/* District borders on an aerial photo: white is easier to see than grey */
+.aerial-base .district-area {
+    stroke: #fff;
+}
+
 /* Names only when there is room for them */
 #city-map.districts-small .district-label {
     display: none;

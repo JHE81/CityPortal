@@ -5,7 +5,11 @@
  * checkboxes in the layer control. Vector data is fetched only when the
  * user turns the layer on.
  *
- *   CityMapLayers.addTo(map, 'vantaa', { info: 'popup' })
+ *   const osm = CityMapLayers.addDefaultBaseMap(map);
+ *   CityMapLayers.addTo(map, 'vantaa', osm, { info: 'popup' })
+ *
+ * The same control also lets the user choose the background map: OpenStreetMap
+ * or one of the city's own. The choice is remembered per city in the browser.
  *
  * info: 'tooltip' → details on hover; clicks go through to the map (form map,
  *                   where a click picks the location)
@@ -13,21 +17,108 @@
  */
 window.CityMapLayers = (() => {
 
-    async function addTo(map, tenantSlug, { info = 'tooltip' } = {}) {
+    // ── Background maps ──────────────────────────────────────────────────
+
+    function addDefaultBaseMap(map) {
+        return L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+            maxZoom: 19
+        }).addTo(map);
+    }
+
+    // Trimble draws a pale line on the edges of its images, which would show as a
+    // grid on aerial photos. Ask for slightly larger images and clip the edges off,
+    // leaving one pixel of overlap so that no gap shows between the images.
+    const EDGE_PX = 3;
+    const CityBaseLayer = L.TileLayer.WMS.extend({
+        initialize(url, options) {
+            L.TileLayer.WMS.prototype.initialize.call(this, url, options);
+            const size = this.getTileSize().x + 2 * EDGE_PX;
+            this.wmsParams.width = this.wmsParams.height = size;
+            this.on('tileloadstart', ({ tile }) => {
+                tile.style.width = tile.style.height = `${size}px`;
+                tile.style.margin = `-${EDGE_PX}px 0 0 -${EDGE_PX}px`;
+                tile.style.clipPath = `inset(${EDGE_PX - 1}px)`;
+                tile.style.mixBlendMode = 'normal'; // Leaflet's blending would brighten the overlap
+            });
+        },
+        getTileUrl(coords) {
+            const tileSize = this.getTileSize();
+            const topLeft = coords.scaleBy(tileSize).subtract([EDGE_PX, EDGE_PX]);
+            const bottomRight = topLeft.add(tileSize).add([2 * EDGE_PX, 2 * EDGE_PX]);
+            const project = point => this._crs.project(this._map.unproject(point, coords.z));
+            const nw = project(topLeft), se = project(bottomRight);
+            return this._url + L.Util.getParamString(this.wmsParams, this._url, this.options.uppercase)
+                + `&bbox=${[nw.x, se.y, se.x, nw.y].join(',')}`;
+        }
+    });
+
+    function cityBaseLayer(def) {
+        return new CityBaseLayer(def.url, {
+            layers: def.layers,
+            format: def.isAerial ? 'image/jpeg' : 'image/png',
+            version: '1.3.0',
+            tileSize: 512,      // fewer requests and fewer cut labels than with 256
+            attribution: def.attribution,
+            maxZoom: 19
+        });
+    }
+
+    /** Adds the choices to the control and restores the one the user made last time. */
+    function addBaseMaps(map, tenantSlug, defaultBaseMap, config, control) {
+        const storageKey = `basemap:${tenantSlug}`;
+        const choices = new Map([[defaultBaseMap, { key: 'osm' }]]);
+        control.addBaseLayer(defaultBaseMap, 'OpenStreetMap');
+        config.baseMaps.forEach(def => {
+            const layer = cityBaseLayer(def);
+            choices.set(layer, def);
+            control.addBaseLayer(layer, def.name);
+        });
+
+        const onChosen = layer => map.getContainer().classList.toggle('aerial-base', !!choices.get(layer)?.isAerial);
+        map.on('baselayerchange', ({ layer }) => {
+            onChosen(layer);
+            try { localStorage.setItem(storageKey, choices.get(layer).key); } catch { /* not remembered */ }
+        });
+
+        let saved = null;
+        try { saved = localStorage.getItem(storageKey); } catch { /* storage not available */ }
+        for (const [layer, def] of choices) {
+            if (def.key === saved && layer !== defaultBaseMap) {
+                map.removeLayer(defaultBaseMap);
+                map.addLayer(layer);
+                onChosen(layer);
+            }
+        }
+    }
+
+    /** Layer control with the background maps; pages may add their own overlays to it. */
+    function addControl(map, tenantSlug, defaultBaseMap, config) {
+        const control = L.control.layers(null, null, { collapsed: true });
+        if (config.baseMaps.length) addBaseMaps(map, tenantSlug, defaultBaseMap, config, control);
+        control.addTo(map);
+        const toggle = control.getContainer().querySelector('.leaflet-control-layers-toggle');
+        toggle.title = 'Valitse karttapohja ja tasot';
+        toggle.setAttribute('aria-label', toggle.title);
+        return control;
+    }
+
+    // ── Overlays ─────────────────────────────────────────────────────────
+
+    async function addTo(map, tenantSlug, defaultBaseMap, { info = 'tooltip' } = {}) {
         const res = await fetch(`/${encodeURIComponent(tenantSlug)}/api/map-layers`);
         if (!res.ok) throw new Error(`Karttatasojen haku epäonnistui (${res.status})`);
         const config = await res.json();
         // Districts and places belong to the city map page (city-map.js)
         const overlays = config.layers.filter(l => l.role === 'overlay' || l.role === 'parking');
-        if (!overlays.length) return config;
+        if (!overlays.length && !config.baseMaps.length) return config;
 
-        const control = L.control.layers(null, null, { collapsed: true });
+        const control = addControl(map, tenantSlug, defaultBaseMap, config);
         overlays.forEach(def => {
             const layer = def.wms ? wmsLayer(def) : vectorLayer(map, def, info);
             const label = def.minZoom ? `${def.name} (lähennä karttaa)` : def.name;
             control.addOverlay(layer, label);
         });
-        control.addTo(map);
         return config;
     }
 
@@ -109,5 +200,5 @@ window.CityMapLayers = (() => {
         return el;
     }
 
-    return { addTo };
+    return { addTo, addDefaultBaseMap, addControl };
 })();

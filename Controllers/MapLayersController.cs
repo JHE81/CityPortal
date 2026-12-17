@@ -34,6 +34,11 @@ public class MapLayersController : Controller
         return Json(new
         {
             center = config?.Center,
+            // Loaded directly by the browser as WMS images
+            baseMaps = (config?.BaseMaps ?? []).Select(b => new
+            {
+                b.Key, b.Name, b.Attribution, b.IsAerial, url = b.ServiceUrl, layers = b.LayerName
+            }),
             layers = (config?.Layers ?? []).Select(l => new
             {
                 l.Key, l.Name, l.Attribution, l.Color, l.MinZoom, l.InfoFields, l.NameField, l.SpacesField,

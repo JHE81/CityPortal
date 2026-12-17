@@ -44,10 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }).setView([defaultLat, defaultLon], 13);
 
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-            maxZoom: 19
-        }).addTo(map);
+        const osm = CityMapLayers.addDefaultBaseMap(map);
 
         // Fix tile rendering after fullscreen toggle
         map.on('fullscreenchange', () => {
@@ -59,7 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // City's own map layers (parking etc.); also centers the map on the
         // tenant's city unless a location has already been picked
         if (container.dataset.tenantSlug) {
-            CityMapLayers.addTo(map, container.dataset.tenantSlug)
+            CityMapLayers.addTo(map, container.dataset.tenantSlug, osm)
                 .then(config => {
                     if (!marker && config.center) map.setView(config.center, 13);
                 })

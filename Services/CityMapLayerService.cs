@@ -49,7 +49,22 @@ public record CityMapLayer(
     IReadOnlyList<string>? DetailFields = null,                // Parking: attributes shown in the nearby list
     IReadOnlyDictionary<string, string>? ValueLabels = null);  // raw attribute value → Finnish text
 
-public record CityMapConfig(double[] Center, IReadOnlyList<CityMapLayer> Layers);
+/// <summary>
+/// A background map from the city's own WMS, offered next to OpenStreetMap.
+/// The service must support EPSG:3857, the coordinate system of web maps.
+/// </summary>
+public record CityBaseMap(
+    string Key,
+    string Name,
+    string ServiceUrl,
+    string LayerName,
+    string Attribution,
+    bool IsAerial = false); // photos are requested as JPEG, drawn maps as PNG
+
+public record CityMapConfig(
+    double[] Center,
+    IReadOnlyList<CityBaseMap> BaseMaps,
+    IReadOnlyList<CityMapLayer> Layers);
 
 /// <summary>
 /// Map layers per tenant. Hard-coded for the demo so that no migration is needed;
@@ -61,7 +76,9 @@ public static class CityMapLayerCatalog
     private const string EspooOgc = "https://kartat.espoo.fi/teklaogcweb";
     private const string Vantaa = "&copy; Vantaan kaupunki";
     private const string Espoo = "&copy; Espoon kaupunki";
+    private const string VantaaWms = "https://gis.vantaa.fi/geoserver/wms";
     private const string LahtiWfs = "https://lahti.asiointi.fi/teklaogcweb/wfs.ashx";
+    private const string LahtiWms = "https://lahti.asiointi.fi/teklaogcweb/wms.ashx";
     private const string Lahti = "&copy; Lahden kaupunki";
 
     private static readonly Dictionary<string, string> VantaaParkingFields = new()
@@ -74,6 +91,10 @@ public static class CityMapLayerCatalog
     private static readonly Dictionary<string, CityMapConfig> ByTenant = new(StringComparer.OrdinalIgnoreCase)
     {
         ["vantaa"] = new([60.2934, 25.0378], // Tikkurila
+        [
+            new("kaupunkikartta", "Vantaan kaupunkikartta", VantaaWms, "taustakartta:kaupunkikartta", Vantaa),
+            new("ilmakuva", "Ilmakuva", VantaaWms, "taustakartta:ortoilmakuva", Vantaa, IsAerial: true)
+        ],
         [
             new("maksuvyohykkeet", "Pysäköinnin maksuvyöhykkeet", CityMapLayerType.WfsGeoJson,
                 VantaaWfs, "gis:pysakoinnin_maksuvyohykkeet", Vantaa, "#dc3545",
@@ -91,6 +112,11 @@ public static class CityMapLayerCatalog
             .. SportsPlaces(92)
         ]),
         ["espoo"] = new([60.2055, 24.6559], // Espoon keskus
+        [
+            // Guide map that turns into an address map and a detailed base map when zoomed in
+            new("karttayhdistelma", "Espoon opas- ja kantakartta", $"{EspooOgc}/wms.ashx", "Karttayhdistelma", Espoo),
+            new("ilmakuva", "Ilmakuva 2024", $"{EspooOgc}/wms.ashx", "Ortokartta_2024", Espoo, IsAerial: true)
+        ],
         [
             new("pysakointipaikat", "Pysäköintipaikat", CityMapLayerType.WfsGml2,
                 $"{EspooOgc}/wfs.ashx", "GIS:PKSEspooPysakointialueet", Espoo, "#0d6efd",
@@ -110,6 +136,11 @@ public static class CityMapLayerCatalog
         // Lahti's own sports layers (GIS:LP...) require credentials, so LIPAS is used.
         // No playgrounds: the Service Map only covers the Helsinki region.
         ["lahti"] = new([60.9827, 25.6612], // Kauppatori
+        [
+            new("opaskartta", "Lahden opaskartta", LahtiWms, "Opaskartta", Lahti),
+            new("opaskartta-harmaa", "Lahden opaskartta, harmaa", LahtiWms, "OpaskarttaHarmaa", Lahti),
+            new("ilmakuva", "Ilmakuva 2024", LahtiWms, "OrtoIlmakuva_2024", Lahti, IsAerial: true)
+        ],
         [
             new("pysakointialueet", "Pysäköintialueet", CityMapLayerType.WfsGml2,
                 LahtiWfs, "GIS:Pysakointialueet", Lahti, "#0d6efd",
