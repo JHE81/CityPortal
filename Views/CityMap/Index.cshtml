@@ -2,7 +2,7 @@
     ViewData["Title"] = "Kartta";
 }
 
-<h1 class="h3 mb-1">Leikki- ja liikuntapaikat</h1>
+<h1 class="h3 mb-1">@(ViewBag.HasPlaygrounds ? "Leikki- ja liikuntapaikat" : "Liikuntapaikat")</h1>
 <p class="text-muted">@ViewBag.TenantName — kaupungin ylläpitämät paikat ja pysäköinti niiden lähellä</p>
 
 <div class="row g-3">

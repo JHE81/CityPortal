@@ -32,6 +32,10 @@ public class TenantResolver
 
     public TenantResolver(AppDbContext db) => _db = db;
 
+    /// <summary>Cities for the city menu, in alphabetical order.</summary>
+    public List<Tenant> GetActiveTenants() =>
+        _db.Tenants.Where(t => t.IsActive).OrderBy(t => t.Name).ToList();
+
     public ITenantContext? Resolve(string tenantSlug)
     {
         var tenant = _db.Tenants.FirstOrDefault(t => t.Slug == tenantSlug);

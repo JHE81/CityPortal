@@ -99,8 +99,9 @@ window.CityMapLayers = (() => {
         el.appendChild(title);
 
         Object.entries(def.infoFields || {}).forEach(([key, label]) => {
-            const value = props[key];
-            if (value === null || value === undefined || value === '') return;
+            const raw = props[key];
+            if (raw === null || raw === undefined || raw === '' || raw === '-') return;
+            const value = def.valueLabels?.[raw] ?? raw;
             const row = document.createElement('div');
             row.textContent = `${label}: ${value}`;
             el.appendChild(row);

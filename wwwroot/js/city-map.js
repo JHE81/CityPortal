@@ -260,7 +260,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         selectedPlaces.forEach(place => {
             add(body, 'h2', place.name, 'h6 mb-1');
             Object.entries(place.def.infoFields || {}).forEach(([key, label]) => {
-                if (place.props[key]) add(body, 'div', `${label}: ${place.props[key]}`, 'small text-muted');
+                const value = displayValue(place.def, place.props[key]);
+                if (value) add(body, 'div', `${label}: ${value}`, 'small text-muted');
             });
             add(body, 'div', '', 'mb-2');
         });
@@ -287,8 +288,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const list = add(body, 'ul', '', 'list-unstyled small mb-2');
         nearby.forEach(({ f, distance }) => {
             const name = f.properties[def.nameField] || 'Pysäköintialue';
-            const spaces = f.properties[def.spacesField];
-            const extra = [f.properties.tyyppi, f.properties.aikarajoitus].filter(Boolean).join(', ');
+            const spaces = Number(f.properties[def.spacesField]);   // 0 or missing = not known
+            const extra = (def.detailFields || []).map(key => displayValue(def, f.properties[key])).filter(Boolean).join(', ');
             const line = `${name}${spaces ? `, ${spaces} paikkaa` : ''}${extra ? ` (${extra})` : ''} – ${Math.round(distance / 10) * 10} m`;
             add(list, 'li', line, 'mb-1');
 
@@ -317,8 +318,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         return node;
     }
 
-    /** "ESPOON KESKUS" → "Espoon keskus", "ETELÄ-TAPIOLA" → "Etelä-Tapiola"; names already in mixed case are kept. */
+    /** Finnish text for a raw attribute value; "-" and empty mean "not given". */
+    function displayValue(def, value) {
+        if (value === null || value === undefined || value === '' || value === '-') return '';
+        return def.valueLabels?.[value] ?? String(value);
+    }
+
+    /** "16 MÖYSÄ" → "Möysä", "ESPOON KESKUS" → "Espoon keskus", "ETELÄ-TAPIOLA" → "Etelä-Tapiola"; names already in mixed case are kept. */
     function tidyName(name) {
+        name = (name || '').replace(/^\d+\s+/, '');
         if (!name) return 'Nimetön alue';
         if (name !== name.toLocaleUpperCase('fi')) return name;
         return name.toLocaleLowerCase('fi').replace(/(^|-)(\p{L})/gu, (_, sep, ch) => sep + ch.toLocaleUpperCase('fi'));

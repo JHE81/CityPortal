@@ -37,6 +37,7 @@ public class MapLayersController : Controller
             layers = (config?.Layers ?? []).Select(l => new
             {
                 l.Key, l.Name, l.Attribution, l.Color, l.MinZoom, l.InfoFields, l.NameField, l.SpacesField,
+                l.DetailFields, l.ValueLabels,
                 role = l.Role.ToString().ToLowerInvariant(),
                 // WMS is loaded directly by the browser, vector layers through this API
                 wms = l.Type == CityMapLayerType.Wms ? new { url = l.ServiceUrl, layers = l.LayerName } : null,

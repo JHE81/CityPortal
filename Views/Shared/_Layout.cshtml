@@ -1,4 +1,18 @@
-﻿<!DOCTYPE html>
+﻿@inject CityPortal.Services.TenantResolver Tenants
+@{
+    // The route always has the city, also when a form is shown again with errors
+    var slug = Context.Request.RouteValues["tenantSlug"] as string ?? ViewBag.TenantSlug as string ?? "vantaa";
+    var isLoggedIn = Context.Session.GetString("SuomiFiName") != null;
+
+    // forms | kartta | admin: changing the city keeps the same view
+    var view = Context.Request.Path.Value?.Split('/', StringSplitOptions.RemoveEmptyEntries).ElementAtOrDefault(1);
+    if (view is not ("kartta" or "admin")) view = "forms";
+
+    string CityName(string s) => char.ToUpper(s[0]) + s[1..];
+    string Active(string v) => view == v ? "active" : "";
+    string? Current(bool isCurrent) => isCurrent ? "page" : null;
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -14,46 +28,50 @@
 <body>
     <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
         <div class="container">
-            <a class="navbar-brand fw-bold" href="#">
-                <i class="bi bi-building me-2"></i>Kaupunkiportaali
+            <a class="navbar-brand fw-bold me-auto me-lg-3" href="/@slug/forms">
+                <i class="bi bi-building me-2 d-none d-sm-inline"></i>Kaupunkiportaali
             </a>
-            <div class="collapse navbar-collapse">
-                <ul class="navbar-nav ms-auto">
-                    @{
-                        var slug = ViewBag.TenantSlug as string ?? "vantaa";
-                        var isLoggedIn = Context.Session.GetString("SuomiFiName") != null;
+
+            @* City menu: always visible, also on a phone *@
+            <div class="dropdown order-lg-last ms-lg-3">
+                <button class="btn btn-outline-light dropdown-toggle" type="button"
+                        data-bs-toggle="dropdown" aria-expanded="false" aria-label="Vaihda kaupunkia, nyt @CityName(slug)">
+                    <i class="bi bi-geo-alt me-1"></i>@CityName(slug)
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end position-absolute">
+                    @foreach (var city in Tenants.GetActiveTenants())
+                    {
+                        <li>
+                            <a class="dropdown-item @(city.Slug == slug ? "active" : "")"
+                               aria-current="@Current(city.Slug == slug)" href="/@city.Slug/@view">
+                                @CityName(city.Slug)
+                            </a>
+                        </li>
                     }
+                </ul>
+            </div>
+
+            <button class="navbar-toggler ms-2" type="button" data-bs-toggle="collapse" data-bs-target="#main-nav"
+                    aria-controls="main-nav" aria-expanded="false" aria-label="Avaa valikko">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="main-nav">
+                <ul class="navbar-nav ms-auto mt-2 mt-lg-0">
                     <li class="nav-item">
-                        <a class="nav-link" href="/@slug/forms">
+                        <a class="nav-link @Active("forms")" aria-current="@Current(view == "forms")" href="/@slug/forms">
                             <i class="bi bi-list-ul me-1"></i>Lomakkeet
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="/@slug/kartta">
+                        <a class="nav-link @Active("kartta")" aria-current="@Current(view == "kartta")" href="/@slug/kartta">
                             <i class="bi bi-map me-1"></i>Kartta
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="/@slug/admin">
+                        <a class="nav-link @Active("admin")" aria-current="@Current(view == "admin")" href="/@slug/admin">
                             <i class="bi bi-inbox me-1"></i>Tapaukset
                         </a>
-                    </li>
-                    <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
-                            <i class="bi bi-building me-1"></i>Kaupunki
-                        </a>
-                        <ul class="dropdown-menu dropdown-menu-end">
-                            <li>
-                                <a class="dropdown-item" href="/vantaa/forms">
-                                    <i class="bi bi-geo me-1"></i>Vantaa
-                                </a>
-                            </li>
-                            <li>
-                                <a class="dropdown-item" href="/espoo/forms">
-                                    <i class="bi bi-geo me-1"></i>Espoo
-                                </a>
-                            </li>
-                        </ul>
                     </li>
                     @if (isLoggedIn)
                     {
@@ -66,7 +84,7 @@
                         <li class="nav-item">
                             <form method="post" action="/@slug/auth/logout" class="d-inline">
                                 @Html.AntiForgeryToken()
-                                <button class="btn btn-sm btn-outline-light my-1 ms-2">
+                                <button class="btn btn-sm btn-outline-light my-1 ms-lg-2">
                                     Kirjaudu ulos
                                 </button>
                             </form>
