@@ -25,10 +25,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             title: { 'false': 'Koko näyttö', 'true': 'Poistu koko näytöstä' }
         }
     }).setView([60.2, 24.9], 11);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-        maxZoom: 19
-    }).addTo(map);
+    const osm = CityMapLayers.addDefaultBaseMap(map);
     map.on('fullscreenchange', () => setTimeout(() => map.invalidateSize(), 100));
 
     // Places must stay clickable on top of the districts and the parking areas
@@ -49,6 +46,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
     }
     map.setView(config.center, 12);
+    CityMapLayers.addControl(map, el.dataset.tenantSlug, osm, config);
 
     const ofRole = role => config.layers.filter(l => l.role === role);
     await Promise.all([
@@ -118,8 +116,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function districtStyle(selected) {
         return selected
-            ? { color: '#212529', weight: 4, fillColor: '#ffd43b', fillOpacity: 0.15 }
-            : { color: '#495057', weight: 1.5, fillColor: '#495057', fillOpacity: 0.04 };
+            ? { className: 'district-area', color: '#212529', weight: 4, fillColor: '#ffd43b', fillOpacity: 0.15 }
+            : { className: 'district-area', color: '#495057', weight: 1.5, fillColor: '#495057', fillOpacity: 0.04 };
     }
 
     function selectDistrict(district) {
