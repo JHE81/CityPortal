@@ -27,7 +27,7 @@ graph TB
 
         %% ─── App Service ────────────────────────────────────────────────
         subgraph appservice_group["App Service Plan (Linux B1)"]
-            appservice["🌐 App Service<br/><b>app-cityportal-dev</b><br/>.NET 8 · Razor Pages<br/>System Managed Identity"]
+            appservice["🌐 App Service<br/><b>app-cityportal-dev</b><br/>.NET 10 · Razor Pages<br/>System Managed Identity"]
         end
 
         %% ─── Application internals ─────────────────────────────────────

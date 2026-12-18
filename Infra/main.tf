@@ -4,7 +4,7 @@ terraform {
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "~> 4.0"
+      version = "~> 4.54" # 4.54 is the first version that accepts dotnet_version 10.0
     }
   }
 }

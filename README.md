@@ -3,7 +3,7 @@
 Multitenant municipal forms and case management platform — built as an architecture demo.
 Finnish cities can deploy the same codebase with fully tenant-specific forms, fields, and validation rules, configured entirely through the database without code changes.
 
-**Live stack:** .NET 8 · ASP.NET Core MVC · EF Core · Azure SQL · Azure Blob Storage · Terraform
+**Live stack:** .NET 10 · ASP.NET Core MVC · EF Core · Azure SQL · Azure Blob Storage · Terraform
 
 ---
 
@@ -21,7 +21,7 @@ A few things that may stand out if you're evaluating this as a portfolio piece:
 
 | Layer | Technology |
 |---|---|
-| Backend | .NET 8, ASP.NET Core MVC, C# 12 |
+| Backend | .NET 10, ASP.NET Core MVC, C# 14 |
 | ORM | EF Core 8 |
 | Database | SQL Server (Azure SQL in production) |
 | File storage | Azure Blob Storage |
@@ -135,7 +135,7 @@ Infra/
 
 ## Running locally
 
-**Prerequisites:** .NET 8 SDK, SQL Server (LocalDB works), Azure Storage account or Azurite emulator.
+**Prerequisites:** .NET 10 SDK, SQL Server (LocalDB works), Azure Storage account or Azurite emulator.
 
 ```bash
 git clone https://github.com/Fujitsu-JohannaE/CityPortal

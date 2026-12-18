@@ -7,7 +7,7 @@ sequenceDiagram
     autonumber
     actor User as 👤 Citizen
     participant Browser
-    participant App as 🌐 App Service<br/>.NET 8
+    participant App as 🌐 App Service<br/>.NET 10
     participant TenantRes as TenantResolver
     participant FormSvc as FormService
     participant Validator as ValidationService
