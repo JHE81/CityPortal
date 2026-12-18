@@ -14,7 +14,7 @@ City officials manage submissions through an admin inbox with case tracking, sta
 
 | Layer | Technology |
 |---|---|
-| Backend | .NET 8, ASP.NET Core MVC, C# 12 |
+| Backend | .NET 10, ASP.NET Core MVC, C# 14 |
 | Database | EF Core 8 + SQL Server (Azure SQL in production) |
 | File Storage | Azure Blob Storage (`Azure.Storage.Blobs`) |
 | Authentication | Suomi.fi simulation (session-based) |

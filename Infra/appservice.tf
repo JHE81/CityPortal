@@ -1,4 +1,4 @@
-# ─── App Service Plan + Web App (.NET 8) ─────────────────────────────────────
+# ─── App Service Plan + Web App (.NET 10) ────────────────────────────────────
 
 resource "azurerm_service_plan" "main" {
   name                = "plan-${var.project}-${var.environment}"
@@ -23,7 +23,7 @@ resource "azurerm_linux_web_app" "main" {
 
   site_config {
     application_stack {
-      dotnet_version = "8.0"
+      dotnet_version = "10.0"
     }
 
     always_on = var.app_service_sku != "F1" # Free tier doesn't support always_on

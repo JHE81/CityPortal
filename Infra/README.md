@@ -44,7 +44,7 @@ echo $(terraform output -raw app_service_url)/vantaa/forms
 | Storage Container | `form-attachments` | Private container, path-isolated per tenant |
 | Defender for Storage | — | Malware scanning on upload |
 | App Service Plan | `plan-cityportal-dev` | Linux B1 plan |
-| App Service | `app-cityportal-dev` | .NET 8 web app with Managed Identity |
+| App Service | `app-cityportal-dev` | .NET 10 web app with Managed Identity |
 | RBAC | Blob Data Contributor + Reader | App → Storage auth |
 
 ## Estimated cost (dev)
